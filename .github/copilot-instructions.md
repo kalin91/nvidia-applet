@@ -297,3 +297,47 @@ The index is just the position in the `nvidia-smi` listing, so it shifts when a 
 *   **Missing GPU:** if the saved UUID is not detected (e.g. an unplugged eGPU), the saved choice is **kept**: `_on_gpus_detected()` lists it as "Not detected: <uuid>" and `_selected_gpu_id()` queries the first GPU until it is detected again. Overwriting it would lose the user's choice for good.
 *   **`setValue()` does not fire `bind` callbacks:** callbacks only run for changes made from the settings window, so code that calls `setValue()` must apply the change itself (as `_reset_all_settings()` does with `_on_gpu_changed()`).
 *   **Schema upgrades:** when the schema changes, Cinnamon validates saved combobox values against the schema's *static* options, so an applet update resets the selection to "First available GPU".
+
+## 5. Tests
+
+Both halves of the applet have their own suite, and neither needs Cinnamon running.
+
+```
+tests/
+├── js/        # applet.js, run with cjs (Cinnamon's GJS fork)
+│   ├── run.js          # dependency-free runner: discovers *.test.js, one MainLoop per async test
+│   ├── lib/            # loader, builders, async helpers, fake nvidia-smi wiring
+│   └── fixtures/       # gpus.json (single source of fixture data) + fake-nvidia-smi.py
+└── python/    # monitor.py and colored_graph.py, run with pytest
+    ├── conftest.py     # sys.path, shared fixtures (real glade builder, MonitorNav factory)
+    └── doubles.py      # recording Cairo context, fake widgets/screen, builders
+```
+
+**Running them**
+
+```bash
+npm install                           # once: ESLint
+npm test                              # = cjs -m tests/js/run.js; append a name filter to run a subset
+npm run lint                          # ESLint on applet.js and tests/js
+
+# Once: a venv that sees the system PyGObject/pycairo (pip cannot build them without the cairo headers)
+uv venv --system-site-packages --python /usr/bin/python3 .venv
+VIRTUAL_ENV=.venv uv pip install pytest pytest-cov
+.venv/bin/python -m pytest            # add --cov for an informational coverage report
+```
+
+**Why not `poetry install`?** `poetry.lock` pins PyGObject and pycairo versions newer than the ones the distribution ships, and pip can only build those from source with the cairo/GObject headers installed. The venv above reuses the system packages instead, exactly like CI. Poetry (2.x) is still what regenerates `poetry.lock`.
+
+CI (`.github/workflows/tests.yml`) runs ESLint, both suites, ruff and mypy. The Python suite runs under `xvfb-run`, because `colored_graph` creates a `Gtk.Box` at import time.
+
+**In VS Code**, the Python tests appear in the Test Explorer (pytest, interpreter `.venv/bin/python`). The JS runner is custom, so no Test Explorer adapter can discover it: run it with *Tasks: Run Test Task*.
+
+**Why the JS suite loads the real applet.js instead of a copy of its logic**
+Cinnamon modules (`imports.ui`, `St`, `Clutter`) only exist inside the Cinnamon process. `tests/js/lib/loader.js` evaluates the real `applet.js` with **only those** stubbed, so GLib, Gio and the subprocess handling run for real against `fake-nvidia-smi.py`. Testing a re-implementation would prove nothing about the shipped file.
+
+**Rules:**
+*   **Derive, don't copy:** fixture data lives once (`fixtures/gpus.json`), the builder reads bound settings from the `settings.bind()` calls and their defaults from `settings-schema.json`, and parsing tests count fields from `SMI_QUERY_FIELDS`. A new setting or metric is covered without editing the tests.
+*   **One builder per class:** `appletWith()` (JS) and the builders in `doubles.py` hold all the state the code relies on, including the escape hatch for invalid input. `builder.test.js` fails and names the field when the constructor assigns something the builder does not set (a missing `_smiTimeoutMs` once broke two ad-hoc harnesses silently).
+*   **The fake behaves like the real binary:** errors go to **stdout** with an empty stderr, as real `nvidia-smi` does (`No devices were found`, exit 6).
+*   **Known bugs are pinned, not hidden:** a test for an open bug is `test.skip(name, reason, ...)` (JS) or a strict `xfail` (Python), with the code-review finding in the reason. A strict `xfail` fails the run once the bug is fixed, as a reminder to remove the marker; a JS `test.skip` has to be removed by hand when the finding is fixed.
+*   **Mutation-check new tests:** break the production code on a **copy** and confirm the test goes red. `APPLET_JS=<copy>` (JS) and `NVIDIA_MONITOR_SCRIPTS_DIR=<dir>` (Python) point the suites at the copy without editing anything.

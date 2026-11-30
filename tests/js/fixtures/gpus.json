@@ -1,0 +1,32 @@
+{
+  "_comment": "Single source of truth for the fake nvidia-smi and the tests. Every field differs between the two GPUs so a crossed field is visible; GPU 1's name contains a comma and GPU 0 reports its fan as [N/A], like a laptop.",
+  "gpus": [
+    {
+      "index": "0",
+      "name": "NVIDIA GeForce GTX 1650",
+      "uuid": "GPU-aaaaaaaa-0000-0000-0000-000000000000",
+      "pci.bus_id": "00000000:01:00.0",
+      "temperature.gpu": "42",
+      "memory.used": "6",
+      "memory.total": "4096",
+      "utilization.gpu": "0",
+      "fan.speed": "[N/A]",
+      "timestamp": "2026/11/30 16:00:00.000"
+    },
+    {
+      "index": "1",
+      "name": "NVIDIA RTX A2000, 12GB",
+      "uuid": "GPU-bbbbbbbb-1111-1111-1111-111111111111",
+      "pci.bus_id": "00000000:0F:00.0",
+      "temperature.gpu": "71",
+      "memory.used": "3000",
+      "memory.total": "12288",
+      "utilization.gpu": "88",
+      "fan.speed": "55",
+      "timestamp": "2026/11/30 16:00:01.111"
+    }
+  ],
+  "driverError": "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.",
+  "noDevicesError": "No devices were found",
+  "warningLine": "WARNING: infoROM is corrupted at gpu 0000:01:00.0"
+}

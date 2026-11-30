@@ -21,7 +21,7 @@ check_untyped_defs = true
 python_version = "3.13"
 disable_error_code = ["import-untyped", "override"]
 mypy_path = "./out"
-files = ["files/nvidia-monitor@kalin91/scripts/"]
+files = ["files/nvidia-monitor@kalin91/scripts/", "tests/python/"]
 
 
 exclude = [
@@ -88,6 +88,8 @@ dev = [
     "pre-commit (>=4.5.1,<5.0.0)",
     "pycairo (>=1.29.0,<2.0.0)",
     "ruff (>=0.15.0,<0.16.0)",
+    "pytest (>=9.0.0,<10.0.0)",
+    "pytest-cov (>=7.0.0,<8.0.0)",
 ]
 
 # --- Ruff replaces pylint + flake8 ---
@@ -108,7 +110,8 @@ exclude = [
     "workspace_temp",
     "src/tests",
 ]
-include = ["files/nvidia-monitor@kalin91/scripts/"]
+# Globs, not folders: a folder pattern matches no file, so nothing would be linted
+include = ["files/nvidia-monitor@kalin91/scripts/*.py", "tests/python/*.py"]
 [tool.ruff.lint]
 select = ["E", "F", "D1", "ANN2"]
 # Ignore pycodestyle checks you had in flake8
@@ -116,3 +119,17 @@ extend-ignore = [
     "E303", # too many blank lines
     "E701", # multiple statements on one line
 ]
+
+# --- Tests (tests/python) ---
+# Every test needs a display (colored_graph creates a Gtk.Box at import time): run under xvfb-run in CI.
+# Coverage is informational only (`pytest --cov`); it is not a pass/fail criterion.
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-ra --strict-markers"
+xfail_strict = true
+
+[tool.coverage.run]
+source = ["files/nvidia-monitor@kalin91/scripts"]

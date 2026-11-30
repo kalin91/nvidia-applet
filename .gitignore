@@ -1,0 +1,9 @@
+node_modules/
+icons/
+*.egg-info/
+**/__pycache__/
+# Python test tooling
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/

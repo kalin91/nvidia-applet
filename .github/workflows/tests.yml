@@ -1,0 +1,64 @@
+name: Tests
+
+# Runs both test suites and the Python linters on every PR and on pushes to the main branches.
+#
+# - JS (tests/js): the real applet.js runs under cjs, Cinnamon's GJS fork. Only the
+#   Cinnamon-private modules are stubbed, so it needs no display, just the GLib/Gio/Pango
+#   typelibs. ESLint runs on applet.js and the JS tests (`npm run lint`).
+# - Python (tests/python): colored_graph creates a Gtk.Box at import time, so every test needs a
+#   display (xvfb). PyGObject and pycairo come from apt, because pip cannot build them without the
+#   cairo headers; the venv sees them through --system-site-packages.
+on:
+  pull_request:
+    types: [opened, ready_for_review, reopened, synchronize]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cjs gir1.2-glib-2.0 gir1.2-pango-1.0 \
+            python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0 xvfb
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install JS dev dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Create the Python venv
+        run: |
+          uv venv --system-site-packages --python /usr/bin/python3 .venv
+          VIRTUAL_ENV=.venv uv pip install pytest pytest-cov
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run JS tests
+        run: npm test
+
+      - name: Run Python tests
+        run: xvfb-run -a .venv/bin/python -m pytest
+
+      - name: Run ruff
+        run: uvx ruff check --output-format=concise
+
+      - name: Run mypy
+        run: uvx mypy --ignore-missing-imports
