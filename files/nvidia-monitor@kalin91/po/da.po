@@ -7,6 +7,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: nvidia-monitor@kalin91 v1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 16:23-0600\n"
 "PO-Revision-Date: 2026-02-03 00:00+0000\n"
 "Last-Translator: Carlos Alberto Morales Ortega <carlos.mor.ort@gmail.com>\n"
 "Language-Team: Danish <AI generated>\n"
@@ -15,11 +17,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: applet.js:43
+#: applet.js:81
 msgid "nvidia-smi not found"
 msgstr "nvidia-smi ikke fundet"
 
-#: applet.js:44
+#: applet.js:82
 msgid ""
 "nvidia-smi not found in PATH.\n"
 "Please ensure NVIDIA drivers are installed."
@@ -27,157 +29,175 @@ msgstr ""
 "nvidia-smi blev ikke fundet i PATH.\n"
 "Sørg for at NVIDIA-drivere er installeret."
 
-#: applet.js:49
+#: applet.js:87
 msgid "Displays NVIDIA GPU monitor"
 msgstr "Viser NVIDIA GPU-overvågning"
 
-#: applet.js:54
+#: applet.js:93
 msgid "Error initializing applet"
 msgstr "Fejl ved initialisering af applet"
 
-#: applet.js:55
+#: applet.js:94
 msgid "Init Error"
 msgstr "Initialiseringsfejl"
 
-#: applet.js:80
+#: applet.js:119
 msgid "Open Monitor Graph"
 msgstr "Åbn overvågningsgraf"
 
-#: applet.js:84
+#: applet.js:123
 msgid "Settings"
 msgstr "Indstillinger"
 
 #. settings-schema.json->Applet->title
-#: applet.js:89
+#: applet.js:128
 msgid "Applet Settings"
 msgstr "Applet-indstillinger"
 
 #. settings-schema.json->Monitor->title
-#: applet.js:92
+#: applet.js:131
 msgid "Monitor Settings"
 msgstr "Overvågningsindstillinger"
 
-#: applet.js:95
+#: applet.js:134
 msgid "Reset All Settings"
 msgstr "Nulstil alle indstillinger"
 
-#: applet.js:97
+#: applet.js:136
+#, javascript-format
 msgid "Are you sure you want to reset all settings of '%s' to default?"
-msgstr "Er du sikker på, at du vil nulstille alle indstillinger for '%s' til standard?"
+msgstr ""
+"Er du sikker på, at du vil nulstille alle indstillinger for '%s' til "
+"standard?"
 
-#: applet.js:108 applet.js:109
+#: applet.js:147 applet.js:148
 msgid "Error resetting settings"
 msgstr "Fejl ved nulstilling af indstillinger"
 
-#: applet.js:118
+#: applet.js:157
 msgid "Error building menu: "
 msgstr "Fejl ved opbygning af menu: "
 
-#: applet.js:171
+#: applet.js:210
 msgid "Launching"
 msgstr "Starter"
 
-#: applet.js:183
+#: applet.js:222
 msgid "Sending"
 msgstr "Sender"
 
-#: applet.js:183
+#: applet.js:222
 msgid "history points"
 msgstr "historikpunkter"
 
-#: applet.js:194
+#: applet.js:233
 msgid "subprocess exited with error"
 msgstr "underproces afsluttede med fejl"
 
-#: applet.js:196
+#: applet.js:235
 msgid "Monitor subprocess exited"
 msgstr "Overvågningsunderproces afsluttede"
 
-#: applet.js:202
+#: applet.js:241
 msgid "Error starting monitor"
 msgstr "Fejl ved start af overvågning"
 
-#: applet.js:203
+#: applet.js:242
 msgid "Could not start monitor script"
 msgstr "Kunne ikke starte overvågningsscript"
 
-#: applet.js:213
+#: applet.js:252
 msgid "Error closing monitor"
 msgstr "Fejl ved lukning af overvågning"
 
-#: applet.js:241
+#: applet.js:280
 msgid "Error sending to monitor"
 msgstr "Fejl ved afsendelse til overvågning"
 
-#: applet.js:254 applet.js:509
+#: applet.js:293 applet.js:574
 msgid "Error"
 msgstr "Fejl"
 
-#: applet.js:271
+#: applet.js:310
 msgid "Initializing..."
 msgstr "Initialiserer..."
 
-#: applet.js:281
+#: applet.js:320
 msgid "Mem"
 msgstr "Mem"
 
-#: applet.js:290 applet.js:681
+#: applet.js:329 applet.js:837
 msgid "GPU"
 msgstr "GPU"
 
-#: applet.js:299 applet.js:689
+#: applet.js:338 applet.js:847
 msgid "Fan"
 msgstr "Fan"
 
-#: applet.js:510
-msgid "Failed to run nvidia-smi.\n"
-msgstr "Kunne ikke køre nvidia-smi.\n"
-
-#: applet.js:510 applet.js:511
-msgid "Unknown"
-msgstr "Ukendt"
-
-#: applet.js:511
-msgid "Failed to run nvidia-smi"
-msgstr "Kunne ikke køre nvidia-smi"
-
-#: applet.js:515
-msgid "An unexpected error occurred while running nvidia-smi.\n"
-msgstr "Der opstod en uventet fejl under kørsel af nvidia-smi.\n"
-
-#: applet.js:516
+#: applet.js:562 applet.js:589
 msgid "Err"
 msgstr "Err"
 
-#: applet.js:673
+#: applet.js:562 applet.js:589
+msgid "An unexpected error occurred while running nvidia-smi.\n"
+msgstr "Der opstod en uventet fejl under kørsel af nvidia-smi.\n"
+
+#: applet.js:573 applet.js:622
+msgid "Unknown"
+msgstr "Ukendt"
+
+#: applet.js:575
+msgid "Failed to run nvidia-smi"
+msgstr "Kunne ikke køre nvidia-smi"
+
+#: applet.js:576
+msgid "Failed to run nvidia-smi.\n"
+msgstr "Kunne ikke køre nvidia-smi.\n"
+
+#: applet.js:628 applet.js:632
+msgid "Could not detect NVIDIA GPUs"
+msgstr "Kunne ikke registrere NVIDIA-GPU'er"
+
+#. settings-schema.json->gpu-uuid->options
+#: applet.js:637
+msgid "First available GPU"
+msgstr "Første tilgængelige GPU"
+
+#: applet.js:643
+msgid "Selected GPU not found, using the first available GPU"
+msgstr "Den valgte GPU blev ikke fundet; bruger den første tilgængelige GPU"
+
+#: applet.js:826
 msgid "MEM"
 msgstr "MEM"
 
-#: applet.js:689
+#: applet.js:847
 msgid "FAN"
 msgstr "FAN"
 
-#: applet.js:706
+#: applet.js:865
 msgid "Hi!"
 msgstr "Hej"
 
-#: applet.js:739
+#: applet.js:878
+msgid "N/A"
+msgstr "N/A"
+
+#: applet.js:914
 msgid "Error terminating monitor subprocess"
 msgstr "Fejl ved afslutning af overvågningsunderproces"
 
-#: applet.js:753
+#: applet.js:928
 msgid "Menu toggled on click."
 msgstr "Menu skiftet ved klik."
 
 #. metadata.json->name
-#: ui/monitor_window.glade:7
 msgid "NVIDIA Monitor"
 msgstr "NVIDIA Monitor"
 
 #. metadata.json->description
 msgid ""
-"Monitors GPU temperature, memory, utilization, and fan speed using nvidia-"
-"smi"
+"Monitors GPU temperature, memory, utilization, and fan speed using nvidia-smi"
 msgstr ""
 "Overvåger GPU-temperatur, hukommelse, belastning og blæserhastighed via "
 "nvidia-smi"
@@ -416,6 +436,18 @@ msgstr "Hjælpelinjer farve"
 msgid "Color for the grid/guide lines."
 msgstr "Farve til gitter- og hjælpelinjer."
 
+#. settings-schema.json->gpu-uuid->description
+msgid "Graphics Card"
+msgstr "Grafikkort"
+
+#. settings-schema.json->gpu-uuid->tooltip
+msgid ""
+"Which NVIDIA GPU to monitor. The list is filled with the GPUs detected when "
+"the applet starts."
+msgstr ""
+"Hvilken NVIDIA-GPU der skal overvåges. Listen udfyldes med de GPU'er, der "
+"registreres, når appletten starter."
+
 #. settings-schema.json->refresh-interval->description
 msgid "Refresh Interval"
 msgstr "Opdateringsinterval"
@@ -492,8 +524,7 @@ msgstr "Hukommelsesvisning"
 
 #. settings-schema.json->memory-display-mode->tooltip
 msgid "Choose how to display memory usage: as text or as a pie chart."
-msgstr ""
-"Vælg hvordan hukommelsesforbrug vises: som tekst eller lagkagediagram."
+msgstr "Vælg hvordan hukommelsesforbrug vises: som tekst eller lagkagediagram."
 
 #. settings-schema.json->show-gpu-util->description
 msgid "Show GPU Utilization"

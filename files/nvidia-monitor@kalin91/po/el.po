@@ -7,6 +7,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: nvidia-monitor@kalin91 v1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 16:23-0600\n"
 "PO-Revision-Date: 2026-02-03 00:00+0000\n"
 "Last-Translator: Carlos Alberto Morales Ortega <carlos.mor.ort@gmail.com>\n"
 "Language-Team: Greek <AI generated>\n"
@@ -15,11 +17,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: applet.js:43
+#: applet.js:81
 msgid "nvidia-smi not found"
 msgstr "Το nvidia-smi δεν βρέθηκε"
 
-#: applet.js:44
+#: applet.js:82
 msgid ""
 "nvidia-smi not found in PATH.\n"
 "Please ensure NVIDIA drivers are installed."
@@ -27,157 +29,175 @@ msgstr ""
 "Το nvidia-smi δεν βρέθηκε στο PATH.\n"
 "Βεβαιωθείτε ότι έχουν εγκατασταθεί οι οδηγοί NVIDIA."
 
-#: applet.js:49
+#: applet.js:87
 msgid "Displays NVIDIA GPU monitor"
 msgstr "Εμφανίζει την παρακολούθηση NVIDIA GPU"
 
-#: applet.js:54
+#: applet.js:93
 msgid "Error initializing applet"
 msgstr "Σφάλμα αρχικοποίησης του applet"
 
-#: applet.js:55
+#: applet.js:94
 msgid "Init Error"
 msgstr "Σφάλμα εκκίνησης"
 
-#: applet.js:80
+#: applet.js:119
 msgid "Open Monitor Graph"
 msgstr "Άνοιγμα γραφήματος παρακολούθησης"
 
-#: applet.js:84
+#: applet.js:123
 msgid "Settings"
 msgstr "Ρυθμίσεις"
 
 #. settings-schema.json->Applet->title
-#: applet.js:89
+#: applet.js:128
 msgid "Applet Settings"
 msgstr "Ρυθμίσεις Applet"
 
 #. settings-schema.json->Monitor->title
-#: applet.js:92
+#: applet.js:131
 msgid "Monitor Settings"
 msgstr "Ρυθμίσεις παρακολούθησης"
 
-#: applet.js:95
+#: applet.js:134
 msgid "Reset All Settings"
 msgstr "Επαναφορά όλων των ρυθμίσεων"
 
-#: applet.js:97
+#: applet.js:136
+#, javascript-format
 msgid "Are you sure you want to reset all settings of '%s' to default?"
-msgstr "Είστε σίγουροι ότι θέλετε να επαναφέρετε όλες τις ρυθμίσεις του '%s' στις προεπιλεγμένες τιμές;"
+msgstr ""
+"Είστε σίγουροι ότι θέλετε να επαναφέρετε όλες τις ρυθμίσεις του '%s' στις "
+"προεπιλεγμένες τιμές;"
 
-#: applet.js:108 applet.js:109
+#: applet.js:147 applet.js:148
 msgid "Error resetting settings"
 msgstr "Σφάλμα επαναφοράς ρυθμίσεων"
 
-#: applet.js:118
+#: applet.js:157
 msgid "Error building menu: "
 msgstr "Σφάλμα δημιουργίας μενού: "
 
-#: applet.js:171
+#: applet.js:210
 msgid "Launching"
 msgstr "Εκκίνηση"
 
-#: applet.js:183
+#: applet.js:222
 msgid "Sending"
 msgstr "Αποστολή"
 
-#: applet.js:183
+#: applet.js:222
 msgid "history points"
 msgstr "σημεία ιστορικού"
 
-#: applet.js:194
+#: applet.js:233
 msgid "subprocess exited with error"
 msgstr "η υποδιεργασία τερματίστηκε με σφάλμα"
 
-#: applet.js:196
+#: applet.js:235
 msgid "Monitor subprocess exited"
 msgstr "Η υποδιεργασία παρακολούθησης τερματίστηκε"
 
-#: applet.js:202
+#: applet.js:241
 msgid "Error starting monitor"
 msgstr "Σφάλμα εκκίνησης παρακολούθησης"
 
-#: applet.js:203
+#: applet.js:242
 msgid "Could not start monitor script"
 msgstr "Αδυναμία εκκίνησης σεναρίου παρακολούθησης"
 
-#: applet.js:213
+#: applet.js:252
 msgid "Error closing monitor"
 msgstr "Σφάλμα κλεισίματος παρακολούθησης"
 
-#: applet.js:241
+#: applet.js:280
 msgid "Error sending to monitor"
 msgstr "Σφάλμα αποστολής στην παρακολούθηση"
 
-#: applet.js:254 applet.js:509
+#: applet.js:293 applet.js:574
 msgid "Error"
 msgstr "Σφάλμα"
 
-#: applet.js:271
+#: applet.js:310
 msgid "Initializing..."
 msgstr "Αρχικοποίηση..."
 
-#: applet.js:281
+#: applet.js:320
 msgid "Mem"
 msgstr "Mem"
 
-#: applet.js:290 applet.js:681
+#: applet.js:329 applet.js:837
 msgid "GPU"
 msgstr "GPU"
 
-#: applet.js:299 applet.js:689
+#: applet.js:338 applet.js:847
 msgid "Fan"
 msgstr "Fan"
 
-#: applet.js:510
-msgid "Failed to run nvidia-smi.\n"
-msgstr "Αποτυχία εκτέλεσης του nvidia-smi.\n"
-
-#: applet.js:510 applet.js:511
-msgid "Unknown"
-msgstr "Άγνωστο"
-
-#: applet.js:511
-msgid "Failed to run nvidia-smi"
-msgstr "Αποτυχία εκτέλεσης του nvidia-smi"
-
-#: applet.js:515
-msgid "An unexpected error occurred while running nvidia-smi.\n"
-msgstr "Παρουσιάστηκε απρόσμενο σφάλμα κατά την εκτέλεση του nvidia-smi.\n"
-
-#: applet.js:516
+#: applet.js:562 applet.js:589
 msgid "Err"
 msgstr "Err"
 
-#: applet.js:673
+#: applet.js:562 applet.js:589
+msgid "An unexpected error occurred while running nvidia-smi.\n"
+msgstr "Παρουσιάστηκε απρόσμενο σφάλμα κατά την εκτέλεση του nvidia-smi.\n"
+
+#: applet.js:573 applet.js:622
+msgid "Unknown"
+msgstr "Άγνωστο"
+
+#: applet.js:575
+msgid "Failed to run nvidia-smi"
+msgstr "Αποτυχία εκτέλεσης του nvidia-smi"
+
+#: applet.js:576
+msgid "Failed to run nvidia-smi.\n"
+msgstr "Αποτυχία εκτέλεσης του nvidia-smi.\n"
+
+#: applet.js:628 applet.js:632
+msgid "Could not detect NVIDIA GPUs"
+msgstr "Δεν ήταν δυνατός ο εντοπισμός GPU της NVIDIA"
+
+#. settings-schema.json->gpu-uuid->options
+#: applet.js:637
+msgid "First available GPU"
+msgstr "Πρώτη διαθέσιμη GPU"
+
+#: applet.js:643
+msgid "Selected GPU not found, using the first available GPU"
+msgstr "Η επιλεγμένη GPU δεν βρέθηκε, χρησιμοποιείται η πρώτη διαθέσιμη GPU"
+
+#: applet.js:826
 msgid "MEM"
 msgstr "MEM"
 
-#: applet.js:689
+#: applet.js:847
 msgid "FAN"
 msgstr "FAN"
 
-#: applet.js:706
+#: applet.js:865
 msgid "Hi!"
 msgstr "Γει"
 
-#: applet.js:739
+#: applet.js:878
+msgid "N/A"
+msgstr "Μ/Δ"
+
+#: applet.js:914
 msgid "Error terminating monitor subprocess"
 msgstr "Σφάλμα τερματισμού υποδιεργασίας παρακολούθησης"
 
-#: applet.js:753
+#: applet.js:928
 msgid "Menu toggled on click."
 msgstr "Το μενού εναλλάχθηκε με κλικ."
 
 #. metadata.json->name
-#: ui/monitor_window.glade:7
 msgid "NVIDIA Monitor"
 msgstr "Παρακολούθηση NVIDIA"
 
 #. metadata.json->description
 msgid ""
-"Monitors GPU temperature, memory, utilization, and fan speed using nvidia-"
-"smi"
+"Monitors GPU temperature, memory, utilization, and fan speed using nvidia-smi"
 msgstr ""
 "Παρακολουθεί τη θερμοκρασία GPU, τη μνήμη, τη χρήση και την ταχύτητα "
 "ανεμιστήρα μέσω του nvidia-smi"
@@ -415,6 +435,18 @@ msgstr "Χρώμα οδηγών"
 #. settings-schema.json->guidelines-color->tooltip
 msgid "Color for the grid/guide lines."
 msgstr "Χρώμα γραμμών πλέγματος/οδηγών."
+
+#. settings-schema.json->gpu-uuid->description
+msgid "Graphics Card"
+msgstr "Κάρτα γραφικών"
+
+#. settings-schema.json->gpu-uuid->tooltip
+msgid ""
+"Which NVIDIA GPU to monitor. The list is filled with the GPUs detected when "
+"the applet starts."
+msgstr ""
+"Ποια GPU της NVIDIA θα παρακολουθείται. Η λίστα συμπληρώνεται με τις GPU που "
+"εντοπίζονται κατά την εκκίνηση του applet."
 
 #. settings-schema.json->refresh-interval->description
 msgid "Refresh Interval"

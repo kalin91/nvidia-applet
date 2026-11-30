@@ -7,6 +7,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: nvidia-monitor@kalin91 v1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 16:23-0600\n"
 "PO-Revision-Date: 2026-02-03 00:00+0000\n"
 "Last-Translator: Carlos Alberto Morales Ortega <carlos.mor.ort@gmail.com>\n"
 "Language-Team: Romanian <AI generated>\n"
@@ -15,11 +17,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: applet.js:43
+#: applet.js:81
 msgid "nvidia-smi not found"
 msgstr "nvidia-smi nu a fost găsit"
 
-#: applet.js:44
+#: applet.js:82
 msgid ""
 "nvidia-smi not found in PATH.\n"
 "Please ensure NVIDIA drivers are installed."
@@ -27,157 +29,174 @@ msgstr ""
 "nvidia-smi nu a fost găsit în PATH.\n"
 "Te rugăm să te asiguri că driverele NVIDIA sunt instalate."
 
-#: applet.js:49
+#: applet.js:87
 msgid "Displays NVIDIA GPU monitor"
 msgstr "Afișează monitorul GPU NVIDIA"
 
-#: applet.js:54
+#: applet.js:93
 msgid "Error initializing applet"
 msgstr "Eroare la inițializarea applet-ului"
 
-#: applet.js:55
+#: applet.js:94
 msgid "Init Error"
 msgstr "Eroare de inițializare"
 
-#: applet.js:80
+#: applet.js:119
 msgid "Open Monitor Graph"
 msgstr "Deschide graficul monitorului"
 
-#: applet.js:84
+#: applet.js:123
 msgid "Settings"
 msgstr "Setări"
 
 #. settings-schema.json->Applet->title
-#: applet.js:89
+#: applet.js:128
 msgid "Applet Settings"
 msgstr "Setări Applet"
 
 #. settings-schema.json->Monitor->title
-#: applet.js:92
+#: applet.js:131
 msgid "Monitor Settings"
 msgstr "Setări monitor"
 
-#: applet.js:95
+#: applet.js:134
 msgid "Reset All Settings"
 msgstr "Resetează toate setările"
 
-#: applet.js:97
+#: applet.js:136
+#, javascript-format
 msgid "Are you sure you want to reset all settings of '%s' to default?"
-msgstr "Sigur doriți să resetați toate setările pentru '%s' la valorile implicite?"
+msgstr ""
+"Sigur doriți să resetați toate setările pentru '%s' la valorile implicite?"
 
-#: applet.js:108 applet.js:109
+#: applet.js:147 applet.js:148
 msgid "Error resetting settings"
 msgstr "Eroare la resetarea setărilor"
 
-#: applet.js:118
+#: applet.js:157
 msgid "Error building menu: "
 msgstr "Eroare la construirea meniului: "
 
-#: applet.js:171
+#: applet.js:210
 msgid "Launching"
 msgstr "Lansare"
 
-#: applet.js:183
+#: applet.js:222
 msgid "Sending"
 msgstr "Trimitere"
 
-#: applet.js:183
+#: applet.js:222
 msgid "history points"
 msgstr "puncte din istoric"
 
-#: applet.js:194
+#: applet.js:233
 msgid "subprocess exited with error"
 msgstr "subprocesul s-a încheiat cu eroare"
 
-#: applet.js:196
+#: applet.js:235
 msgid "Monitor subprocess exited"
 msgstr "Subprocesul monitorului s-a încheiat"
 
-#: applet.js:202
+#: applet.js:241
 msgid "Error starting monitor"
 msgstr "Eroare la pornirea monitorului"
 
-#: applet.js:203
+#: applet.js:242
 msgid "Could not start monitor script"
 msgstr "Nu s-a putut porni scriptul monitorului"
 
-#: applet.js:213
+#: applet.js:252
 msgid "Error closing monitor"
 msgstr "Eroare la închiderea monitorului"
 
-#: applet.js:241
+#: applet.js:280
 msgid "Error sending to monitor"
 msgstr "Eroare la trimiterea către monitor"
 
-#: applet.js:254 applet.js:509
+#: applet.js:293 applet.js:574
 msgid "Error"
 msgstr "Eroare"
 
-#: applet.js:271
+#: applet.js:310
 msgid "Initializing..."
 msgstr "Inițializare..."
 
-#: applet.js:281
+#: applet.js:320
 msgid "Mem"
 msgstr "Mem"
 
-#: applet.js:290 applet.js:681
+#: applet.js:329 applet.js:837
 msgid "GPU"
 msgstr "GPU"
 
-#: applet.js:299 applet.js:689
+#: applet.js:338 applet.js:847
 msgid "Fan"
 msgstr "Fan"
 
-#: applet.js:510
-msgid "Failed to run nvidia-smi.\n"
-msgstr "Nu s-a putut rula nvidia-smi.\n"
-
-#: applet.js:510 applet.js:511
-msgid "Unknown"
-msgstr "Necunoscut"
-
-#: applet.js:511
-msgid "Failed to run nvidia-smi"
-msgstr "Eșec la rularea nvidia-smi"
-
-#: applet.js:515
-msgid "An unexpected error occurred while running nvidia-smi.\n"
-msgstr "A apărut o eroare neașteptată la rularea nvidia-smi.\n"
-
-#: applet.js:516
+#: applet.js:562 applet.js:589
 msgid "Err"
 msgstr "Err"
 
-#: applet.js:673
+#: applet.js:562 applet.js:589
+msgid "An unexpected error occurred while running nvidia-smi.\n"
+msgstr "A apărut o eroare neașteptată la rularea nvidia-smi.\n"
+
+#: applet.js:573 applet.js:622
+msgid "Unknown"
+msgstr "Necunoscut"
+
+#: applet.js:575
+msgid "Failed to run nvidia-smi"
+msgstr "Eșec la rularea nvidia-smi"
+
+#: applet.js:576
+msgid "Failed to run nvidia-smi.\n"
+msgstr "Nu s-a putut rula nvidia-smi.\n"
+
+#: applet.js:628 applet.js:632
+msgid "Could not detect NVIDIA GPUs"
+msgstr "Nu s-au putut detecta GPU-urile NVIDIA"
+
+#. settings-schema.json->gpu-uuid->options
+#: applet.js:637
+msgid "First available GPU"
+msgstr "Primul GPU disponibil"
+
+#: applet.js:643
+msgid "Selected GPU not found, using the first available GPU"
+msgstr "GPU-ul selectat nu a fost găsit, se folosește primul GPU disponibil"
+
+#: applet.js:826
 msgid "MEM"
 msgstr "MEM"
 
-#: applet.js:689
+#: applet.js:847
 msgid "FAN"
 msgstr "FAN"
 
-#: applet.js:706
+#: applet.js:865
 msgid "Hi!"
 msgstr "Hei"
 
-#: applet.js:739
+#: applet.js:878
+msgid "N/A"
+msgstr "N/A"
+
+#: applet.js:914
 msgid "Error terminating monitor subprocess"
 msgstr "Eroare la terminarea subprocesului monitorului"
 
-#: applet.js:753
+#: applet.js:928
 msgid "Menu toggled on click."
 msgstr "Meniul a fost comutat la clic."
 
 #. metadata.json->name
-#: ui/monitor_window.glade:7
 msgid "NVIDIA Monitor"
 msgstr "Monitor NVIDIA"
 
 #. metadata.json->description
 msgid ""
-"Monitors GPU temperature, memory, utilization, and fan speed using nvidia-"
-"smi"
+"Monitors GPU temperature, memory, utilization, and fan speed using nvidia-smi"
 msgstr ""
 "Monitorizează temperatura GPU, memoria, utilizarea și viteza ventilatorului "
 "folosind nvidia-smi"
@@ -415,6 +434,18 @@ msgstr "Culoare linii ghidaj"
 #. settings-schema.json->guidelines-color->tooltip
 msgid "Color for the grid/guide lines."
 msgstr "Culoare pentru grilă și linii de ghidaj."
+
+#. settings-schema.json->gpu-uuid->description
+msgid "Graphics Card"
+msgstr "Placă grafică"
+
+#. settings-schema.json->gpu-uuid->tooltip
+msgid ""
+"Which NVIDIA GPU to monitor. The list is filled with the GPUs detected when "
+"the applet starts."
+msgstr ""
+"Ce GPU NVIDIA să fie monitorizat. Lista conține GPU-urile detectate la "
+"pornirea applet-ului."
 
 #. settings-schema.json->refresh-interval->description
 msgid "Refresh Interval"

@@ -7,6 +7,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: nvidia-monitor@kalin91 v1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 16:23-0600\n"
 "PO-Revision-Date: 2026-02-03 00:00+0000\n"
 "Last-Translator: Carlos Alberto Morales Ortega <carlos.mor.ort@gmail.com>\n"
 "Language-Team: Japanese <AI generated>\n"
@@ -15,11 +17,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: applet.js:43
+#: applet.js:81
 msgid "nvidia-smi not found"
 msgstr "nvidia-smi が見つかりません"
 
-#: applet.js:44
+#: applet.js:82
 msgid ""
 "nvidia-smi not found in PATH.\n"
 "Please ensure NVIDIA drivers are installed."
@@ -27,157 +29,173 @@ msgstr ""
 "PATH に nvidia-smi が見つかりません。\n"
 "NVIDIA ドライバーがインストールされていることを確認してください。"
 
-#: applet.js:49
+#: applet.js:87
 msgid "Displays NVIDIA GPU monitor"
 msgstr "NVIDIA GPU モニターを表示"
 
-#: applet.js:54
+#: applet.js:93
 msgid "Error initializing applet"
 msgstr "アプレットの初期化エラー"
 
-#: applet.js:55
+#: applet.js:94
 msgid "Init Error"
 msgstr "初期化エラー"
 
-#: applet.js:80
+#: applet.js:119
 msgid "Open Monitor Graph"
 msgstr "モニターグラフを開く"
 
-#: applet.js:84
+#: applet.js:123
 msgid "Settings"
 msgstr "設定"
 
 #. settings-schema.json->Applet->title
-#: applet.js:89
+#: applet.js:128
 msgid "Applet Settings"
 msgstr "アプレット設定"
 
 #. settings-schema.json->Monitor->title
-#: applet.js:92
+#: applet.js:131
 msgid "Monitor Settings"
 msgstr "モニター設定"
 
-#: applet.js:95
+#: applet.js:134
 msgid "Reset All Settings"
 msgstr "すべての設定をリセット"
 
-#: applet.js:97
+#: applet.js:136
+#, javascript-format
 msgid "Are you sure you want to reset all settings of '%s' to default?"
 msgstr "'%s' のすべての設定をデフォルトにリセットしてもよろしいですか？"
 
-#: applet.js:108 applet.js:109
+#: applet.js:147 applet.js:148
 msgid "Error resetting settings"
 msgstr "設定リセットエラー"
 
-#: applet.js:118
+#: applet.js:157
 msgid "Error building menu: "
 msgstr "メニュー作成エラー: "
 
-#: applet.js:171
+#: applet.js:210
 msgid "Launching"
 msgstr "起動中"
 
-#: applet.js:183
+#: applet.js:222
 msgid "Sending"
 msgstr "送信中"
 
-#: applet.js:183
+#: applet.js:222
 msgid "history points"
 msgstr "履歴ポイント"
 
-#: applet.js:194
+#: applet.js:233
 msgid "subprocess exited with error"
 msgstr "サブプロセスがエラーで終了しました"
 
-#: applet.js:196
+#: applet.js:235
 msgid "Monitor subprocess exited"
 msgstr "モニターのサブプロセスが終了しました"
 
-#: applet.js:202
+#: applet.js:241
 msgid "Error starting monitor"
 msgstr "モニター起動エラー"
 
-#: applet.js:203
+#: applet.js:242
 msgid "Could not start monitor script"
 msgstr "モニタースクリプトを開始できませんでした"
 
-#: applet.js:213
+#: applet.js:252
 msgid "Error closing monitor"
 msgstr "モニター終了エラー"
 
-#: applet.js:241
+#: applet.js:280
 msgid "Error sending to monitor"
 msgstr "モニターへの送信エラー"
 
-#: applet.js:254 applet.js:509
+#: applet.js:293 applet.js:574
 msgid "Error"
 msgstr "エラー"
 
-#: applet.js:271
+#: applet.js:310
 msgid "Initializing..."
 msgstr "初期化中..."
 
-#: applet.js:281
+#: applet.js:320
 msgid "Mem"
 msgstr "メモリ"
 
-#: applet.js:290 applet.js:681
+#: applet.js:329 applet.js:837
 msgid "GPU"
 msgstr "GPU"
 
-#: applet.js:299 applet.js:689
+#: applet.js:338 applet.js:847
 msgid "Fan"
 msgstr "ファン"
 
-#: applet.js:510
-msgid "Failed to run nvidia-smi.\n"
-msgstr "nvidia-smi の実行に失敗しました。\n"
-
-#: applet.js:510 applet.js:511
-msgid "Unknown"
-msgstr "不明"
-
-#: applet.js:511
-msgid "Failed to run nvidia-smi"
-msgstr "nvidia-smi の実行に失敗しました"
-
-#: applet.js:515
-msgid "An unexpected error occurred while running nvidia-smi.\n"
-msgstr "nvidia-smi 実行中に予期しないエラーが発生しました。\n"
-
-#: applet.js:516
+#: applet.js:562 applet.js:589
 msgid "Err"
 msgstr "Err"
 
-#: applet.js:673
+#: applet.js:562 applet.js:589
+msgid "An unexpected error occurred while running nvidia-smi.\n"
+msgstr "nvidia-smi 実行中に予期しないエラーが発生しました。\n"
+
+#: applet.js:573 applet.js:622
+msgid "Unknown"
+msgstr "不明"
+
+#: applet.js:575
+msgid "Failed to run nvidia-smi"
+msgstr "nvidia-smi の実行に失敗しました"
+
+#: applet.js:576
+msgid "Failed to run nvidia-smi.\n"
+msgstr "nvidia-smi の実行に失敗しました。\n"
+
+#: applet.js:628 applet.js:632
+msgid "Could not detect NVIDIA GPUs"
+msgstr "NVIDIA GPU を検出できませんでした"
+
+#. settings-schema.json->gpu-uuid->options
+#: applet.js:637
+msgid "First available GPU"
+msgstr "最初に利用可能な GPU"
+
+#: applet.js:643
+msgid "Selected GPU not found, using the first available GPU"
+msgstr "選択した GPU が見つからないため、最初に利用可能な GPU を使用します"
+
+#: applet.js:826
 msgid "MEM"
 msgstr "メモリ"
 
-#: applet.js:689
+#: applet.js:847
 msgid "FAN"
 msgstr "ファン"
 
-#: applet.js:706
+#: applet.js:865
 msgid "Hi!"
 msgstr "やあ！"
 
-#: applet.js:739
+#: applet.js:878
+msgid "N/A"
+msgstr "N/A"
+
+#: applet.js:914
 msgid "Error terminating monitor subprocess"
 msgstr "モニターサブプロセスの終了エラー"
 
-#: applet.js:753
+#: applet.js:928
 msgid "Menu toggled on click."
 msgstr "クリックでメニューを切り替えました。"
 
 #. metadata.json->name
-#: ui/monitor_window.glade:7
 msgid "NVIDIA Monitor"
 msgstr "NVIDIA モニター"
 
 #. metadata.json->description
 msgid ""
-"Monitors GPU temperature, memory, utilization, and fan speed using nvidia-"
-"smi"
+"Monitors GPU temperature, memory, utilization, and fan speed using nvidia-smi"
 msgstr "nvidia-smi を使用して GPU 温度、メモリ、使用率、ファン速度を監視"
 
 #. settings-schema.json->section_general->title
@@ -411,6 +429,18 @@ msgstr "ガイドラインの色"
 #. settings-schema.json->guidelines-color->tooltip
 msgid "Color for the grid/guide lines."
 msgstr "グリッド線/ガイドラインの色。"
+
+#. settings-schema.json->gpu-uuid->description
+msgid "Graphics Card"
+msgstr "グラフィックカード"
+
+#. settings-schema.json->gpu-uuid->tooltip
+msgid ""
+"Which NVIDIA GPU to monitor. The list is filled with the GPUs detected when "
+"the applet starts."
+msgstr ""
+"監視する NVIDIA GPU。リストにはアプレット起動時に検出された GPU が表示されま"
+"す。"
 
 #. settings-schema.json->refresh-interval->description
 msgid "Refresh Interval"
