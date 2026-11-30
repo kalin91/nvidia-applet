@@ -24,6 +24,21 @@ function parseMetric(raw) {
     return Number.isFinite(value) ? value : null;
 }
 
+/**
+ * Parses the GPU list printed by `nvidia-smi --query-gpu=index,name,uuid --format=csv,noheader`.
+ *
+ * @param {string} output - The raw nvidia-smi output, one GPU per line.
+ * @returns {{index: string, name: string, uuid: string}[]} The GPUs, in nvidia-smi order.
+ *   Lines without the three fields are skipped.
+ */
+function parseGpuList(output) {
+    return output.split("\n")
+        .map((line) => line.split(",").map((s) => s.trim()))
+        .filter((fields) => fields.length >= 3)
+        // The name sits between index and uuid, so a comma inside it is preserved
+        .map((fields) => ({ index: fields[0], name: fields.slice(1, -1).join(", "), uuid: fields[fields.length - 1] }));
+}
+
 class NvidiaMonitorApplet extends applet.Applet {
 
     constructor(metadata, orientation, panel_height, instance_id) {
@@ -43,6 +58,8 @@ class NvidiaMonitorApplet extends applet.Applet {
         this._smiCancellable = null;
         // True while consecutive queries keep failing, so the error is notified only once
         this._smiFailing = false;
+        // GPU detection run at startup (see _detect_gpus); null when idle
+        this._gpuDetectCancellable = null;
         this.on_orientation_changed(orientation);
         // Inicializar historial
         this._history = [];
@@ -70,6 +87,7 @@ class NvidiaMonitorApplet extends applet.Applet {
             this.set_applet_tooltip(_("Displays NVIDIA GPU monitor"));
 
             this._on_settings_changed();
+            this._detect_gpus();
         } catch (e) {
             global.logError(e);
             this._show_err(`${_("Error initializing applet")}: ${e.message}`);
@@ -431,6 +449,7 @@ class NvidiaMonitorApplet extends applet.Applet {
         this.settings = new settings.AppletSettings(this, this._uuid, this._instance_id);
 
         // Applet Settings
+        this.settings.bind("gpu-uuid", "gpu_uuid", () => this._on_gpu_changed());
         this.settings.bind("refresh-interval", "refresh_interval", () => this._on_settings_changed());
         this.settings.bind("border-color", "border_color", () => this._on_settings_changed());
         this.settings.bind("encoding", "encoding", () => this._on_settings_changed());
@@ -530,10 +549,10 @@ class NvidiaMonitorApplet extends applet.Applet {
         if (this._smiProc) return;
 
         try {
-            let proc = Gio.Subprocess.new(
-                [this._nvidiaSmiPath, "--query-gpu=temperature.gpu,memory.used,memory.total,utilization.gpu,fan.speed,timestamp", "--format=csv,noheader,nounits"],
-                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE
-            );
+            let args = [this._nvidiaSmiPath, "--query-gpu=temperature.gpu,memory.used,memory.total,utilization.gpu,fan.speed,timestamp", "--format=csv,noheader,nounits"];
+            // Without --id nvidia-smi lists every GPU, and _parse_and_display() shows the first one
+            if (this.gpu_uuid) args.push(`--id=${this.gpu_uuid}`);
+            let proc = Gio.Subprocess.new(args, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
             let cancellable = new Gio.Cancellable();
             this._smiProc = proc;
             this._smiCancellable = cancellable;
@@ -569,6 +588,75 @@ class NvidiaMonitorApplet extends applet.Applet {
             this._smiCancellable = null;
             this._report_smi_error(_("Err"), `${e}`, `Nvidia Monitor: ${_("An unexpected error occurred while running nvidia-smi.\n")} ${e.message}`);
         }
+    }
+
+    /** Drops the in-flight nvidia-smi query, if any, so its result is never displayed. */
+    _cancel_smi_query() {
+        if (!this._smiProc) return;
+        this._smiCancellable.cancel();
+        this._smiProc.force_exit();
+        this._smiProc = null;
+        this._smiCancellable = null;
+    }
+
+    /**
+     * Lists the installed NVIDIA GPUs and offers them in the "gpu-uuid" setting.
+     *
+     * GPUs are stored by UUID because, unlike the index, it stays stable when GPUs are added,
+     * removed or reordered. The "" option ("First available GPU") is the default and follows
+     * whichever GPU nvidia-smi lists first. A failed detection is only logged: the setting keeps
+     * that default option and the update loop reports nvidia-smi errors on its own.
+     */
+    _detect_gpus() {
+        try {
+            let proc = Gio.Subprocess.new(
+                [this._nvidiaSmiPath, "--query-gpu=index,name,uuid", "--format=csv,noheader"],
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE
+            );
+            this._gpuDetectCancellable = new Gio.Cancellable();
+            proc.communicate_async(null, this._gpuDetectCancellable, (source, result) => {
+                try {
+                    let [, stdout, stderr] = source.communicate_finish(result);
+                    this._gpuDetectCancellable = null;
+                    if (!source.get_successful())
+                        throw new Error(stderr ? this._decoder.decode(stderr.toArray()) : _("Unknown"));
+                    this._on_gpus_detected(parseGpuList(stdout ? this._decoder.decode(stdout.toArray()) : ""));
+                } catch (e) {
+                    // Cancelled on removal: there is no setting left to fill
+                    if (e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) return;
+                    this._gpuDetectCancellable = null;
+                    global.logError(`Nvidia Monitor: ${_("Could not detect NVIDIA GPUs")}: ${e.message}`);
+                }
+            });
+        } catch (e) {
+            global.logError(`Nvidia Monitor: ${_("Could not detect NVIDIA GPUs")}: ${e.message}`);
+        }
+    }
+
+    _on_gpus_detected(gpus) {
+        let options = { [_("First available GPU")]: "" };
+        for (let gpu of gpus) options[`${gpu.index}: ${gpu.name}`] = gpu.uuid;
+        this.settings.setOptions("gpu-uuid", options);
+
+        // A saved GPU that is no longer installed would make every query fail
+        if (this.gpu_uuid && !gpus.some((gpu) => gpu.uuid === this.gpu_uuid)) {
+            global.logError(`Nvidia Monitor: ${_("Selected GPU not found, using the first available GPU")}: ${this.gpu_uuid}`);
+            this.settings.setValue("gpu-uuid", "");
+            this._on_gpu_changed();
+        }
+    }
+
+    /**
+     * Switches the monitored GPU. The history belongs to the previous GPU, so it is discarded
+     * along with any in-flight query (whose sample would otherwise leak into the new GPU's
+     * history), and the monitor window restarts empty.
+     */
+    _on_gpu_changed() {
+        this._cancel_smi_query();
+        this._history = [];
+        this._last_output = "";
+        this._resetMonitor();
+        this._on_settings_changed();
     }
 
     /**
@@ -657,7 +745,8 @@ class NvidiaMonitorApplet extends applet.Applet {
     }
 
     _parse_and_display(output) {
-        let parts = output.trim().split(',').map(function (s) { return s.trim(); });
+        // nvidia-smi prints one line per GPU; only the first is shown (see the "gpu-uuid" setting)
+        let parts = output.trim().split("\n")[0].split(',').map(function (s) { return s.trim(); });
         if (parts.length < 6) return;
 
         // Each metric is null when nvidia-smi reports it as unavailable (e.g. "[N/A]")
@@ -814,13 +903,9 @@ class NvidiaMonitorApplet extends applet.Applet {
             GLib.Source.remove(this._updateLoopId);
         }
 
-        // Drop any in-flight nvidia-smi query; its result must not reach the destroyed UI
-        if (this._smiProc) {
-            this._smiCancellable.cancel();
-            this._smiProc.force_exit();
-            this._smiProc = null;
-            this._smiCancellable = null;
-        }
+        // Drop any in-flight nvidia-smi call; its result must not reach the destroyed UI
+        this._cancel_smi_query();
+        if (this._gpuDetectCancellable) this._gpuDetectCancellable.cancel();
 
         if (this._monitorProc) {
             try {

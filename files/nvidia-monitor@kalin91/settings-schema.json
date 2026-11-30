@@ -16,7 +16,7 @@
     "section_general": {
       "type": "section",
       "title": "General Settings",
-      "keys": ["refresh-interval", "encoding", "border-color", "sep_general"]
+      "keys": ["gpu-uuid", "refresh-interval", "encoding", "border-color", "sep_general"]
     },
     "section_temp": {
       "type": "section",
@@ -256,6 +256,15 @@
     "type": "separator"
   },
 
+  "gpu-uuid": {
+    "type": "combobox",
+    "default": "",
+    "options": {
+      "First available GPU": ""
+    },
+    "description": "Graphics Card",
+    "tooltip": "Which NVIDIA GPU to monitor. The list is filled with the GPUs detected when the applet starts."
+  },
   "refresh-interval": {
     "type": "spinbutton",
     "default": 1.5,

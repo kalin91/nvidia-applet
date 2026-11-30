@@ -273,3 +273,25 @@ this.settings.bind("temp-color", "temp_color", () => this._resetMonitor());
 // On change: call _on_update_display() to toggle label visibility immediately
 this.settings.bind("show-temp", "show_temp", () => this._on_update_display());
 ```
+
+### 4.1 Options Filled at Runtime (GPU Selection)
+Some options cannot be known when the schema is written. The `gpu-uuid` combobox lists the installed GPUs, which only `nvidia-smi` knows, so the schema ships a single static option and the applet fills in the rest at startup.
+
+**Methods:** `_detect_gpus()` / `_on_gpus_detected()` / `_on_gpu_changed()`
+
+```javascript
+// Schema default: { "First available GPU": "" }; "" means "whichever GPU nvidia-smi lists first"
+let options = { [_("First available GPU")]: "" };
+for (let gpu of gpus) options[`${gpu.index}: ${gpu.name}`] = gpu.uuid;
+this.settings.setOptions("gpu-uuid", options);
+```
+
+**Why UUID and not index?**
+The index is just the position in the `nvidia-smi` listing, so it shifts when a GPU is added, removed or reordered (e.g. an eGPU). The UUID identifies the card itself, so the saved choice keeps pointing at the same GPU.
+
+**Rules:**
+*   **Querying:** `_update()` adds `--id=<uuid>` when a GPU is selected. Without it `nvidia-smi` prints one line per GPU, so `_parse_and_display()` only ever reads the first line.
+*   **Switching:** `_on_gpu_changed()` cancels the in-flight query and clears the history, because a sample from the previous GPU must never mix into the new GPU's graph.
+*   **Stale choice:** if the saved UUID is no longer installed, `_on_gpus_detected()` falls back to "" (every query would fail otherwise).
+*   **`setValue()` does not fire `bind` callbacks:** callbacks only run for changes made from the settings window, so code that calls `setValue()` must apply the change itself (as `_on_gpus_detected()` does with `_on_gpu_changed()`).
+*   **Schema upgrades:** when the schema changes, Cinnamon validates saved combobox values against the schema's *static* options, so an applet update resets the selection to "First available GPU".
