@@ -76,6 +76,27 @@ Not every GPU exposes every metric. Most laptops have no fan controlled by the N
 *   **Panel (`applet.js`):** Format values with `_formatMetric()`, which shows a translated "N/A". A pie chart cannot represent a missing value, so `_updateSection()` falls back to text for unavailable metrics.
 *   **Monitor (`monitor.py` / `colored_graph.py`):** Label formatters receive `None` and must render "N/A". In the graph, `None` coordinates break the line, leaving a gap instead of a drop to the 0% line.
 
+### 1.4 Polling nvidia-smi Without Blocking
+The applet polls `nvidia-smi` on every tick of `_updateLoop()`. Because the applet lives inside the Cinnamon process (see the top of this section), the query must never block: a synchronous spawn freezes the whole desktop until `nvidia-smi` returns, and it can take seconds (e.g. while the driver wakes up after resume).
+
+**Method:** `_update()` / `_on_smi_finished()`
+
+```javascript
+// Never GLib.spawn_command_line_sync(): it blocks the Cinnamon main loop
+let proc = Gio.Subprocess.new(
+    [this._nvidiaSmiPath, "--query-gpu=...", "--format=csv,noheader,nounits"],
+    Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE
+);
+// The callback runs later, from the main loop, once nvidia-smi exits
+proc.communicate_async(null, cancellable, (source, result) => this._on_smi_finished(source, result));
+```
+
+**Rules:**
+*   **One query at a time:** if the previous query is still running when the next tick fires, `_update()` skips the tick, so a hung `nvidia-smi` never piles up processes.
+*   **Check the exit status:** a non-zero exit (e.g. "couldn't communicate with the NVIDIA driver") is reported as an error, never parsed as data. `_report_smi_error()` notifies only the first failure of a streak, since the loop retries every tick.
+*   **Cancel on removal:** `on_applet_removed_from_panel()` cancels the in-flight query and kills the process, so a late result never reaches the destroyed UI.
+*   **Binary path:** `this._nvidiaSmiPath` is resolved once with `GLib.find_program_in_path()` in the constructor, the same lookup that checks `nvidia-smi` is installed.
+
 ## 2. Panel UI Custom drawing (Cairo/St)
 
 The applet uses a hybrid approach for the panel UI: standard `St.Label` for text and `St.DrawingArea` for custom drawn elements (Pie charts, Vertical text).

@@ -37,6 +37,12 @@ class NvidiaMonitorApplet extends applet.Applet {
         this._turn_over = false;
         this._monitorProc = null;
         this._monitorStdin = null;
+        this._nvidiaSmiPath = null;
+        // In-flight nvidia-smi query (see _update); null when idle
+        this._smiProc = null;
+        this._smiCancellable = null;
+        // True while consecutive queries keep failing, so the error is notified only once
+        this._smiFailing = false;
         this.on_orientation_changed(orientation);
         // Inicializar historial
         this._history = [];
@@ -53,7 +59,8 @@ class NvidiaMonitorApplet extends applet.Applet {
         this._buildUI(panel_height);
         try {
             this._buildMenu();
-            if (!GLib.find_program_in_path('nvidia-smi')) {
+            this._nvidiaSmiPath = GLib.find_program_in_path('nvidia-smi');
+            if (!this._nvidiaSmiPath) {
                 this.set_applet_label(_("nvidia-smi not found"));
                 return this._show_err(_('nvidia-smi not found in PATH.\nPlease ensure NVIDIA drivers are installed.'));
             }
@@ -510,25 +517,70 @@ class NvidiaMonitorApplet extends applet.Applet {
         });
     }
 
+    /**
+     * Queries nvidia-smi asynchronously and displays the result.
+     *
+     * The applet runs inside the Cinnamon process, so a blocking spawn would freeze the whole
+     * desktop until nvidia-smi returns (it can hang, e.g. while the driver wakes up after resume).
+     * Gio.Subprocess.communicate_async() hands the result back through the main loop instead.
+     * A tick that fires while the previous query is still running is skipped, so a slow
+     * nvidia-smi never piles up processes.
+     */
     _update() {
-        try {
-            // Use full path to nvidia-smi
-            let [success, stdout, stderr] = GLib.spawn_command_line_sync('/usr/bin/nvidia-smi --query-gpu=temperature.gpu,memory.used,memory.total,utilization.gpu,fan.speed,timestamp --format=csv,noheader,nounits');
+        if (this._smiProc) return;
 
-            if (success) {
-                let output = this._decoder.decode(stdout);
-                this._last_output = output;
-                this._parse_and_display(output);
-            } else {
-                this.set_applet_label(_("Error"));
-                this._show_err(_("Failed to run nvidia-smi.\n") + (stderr ? stderr.toString() : _("Unknown")));
-                global.logError(`Nvidia Monitor: ${_("Failed to run nvidia-smi")}. Stderr: ${(stderr ? stderr.toString() : _("Unknown"))}`);
-            }
+        try {
+            let proc = Gio.Subprocess.new(
+                [this._nvidiaSmiPath, "--query-gpu=temperature.gpu,memory.used,memory.total,utilization.gpu,fan.speed,timestamp", "--format=csv,noheader,nounits"],
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE
+            );
+            let cancellable = new Gio.Cancellable();
+            this._smiProc = proc;
+            this._smiCancellable = cancellable;
+
+            proc.communicate_async(null, cancellable, (source, result) => this._on_smi_finished(source, result));
         } catch (e) {
-            global.logError(e);
-            this._show_err(`Nvidia Monitor: ${_("An unexpected error occurred while running nvidia-smi.\n")} ${e.message}`);
-            this.set_applet_label(_("Err"));
+            this._report_smi_error(_("Err"), `${e}`, `Nvidia Monitor: ${_("An unexpected error occurred while running nvidia-smi.\n")} ${e.message}`);
         }
+    }
+
+    _on_smi_finished(proc, result) {
+        try {
+            let [, stdout, stderr] = proc.communicate_finish(result);
+            this._smiProc = null;
+            this._smiCancellable = null;
+
+            if (!proc.get_successful()) {
+                let errText = stderr ? this._decoder.decode(stderr.toArray()) : _("Unknown");
+                this._report_smi_error(_("Error"),
+                    `Nvidia Monitor: ${_("Failed to run nvidia-smi")}. Stderr: ${errText}`,
+                    _("Failed to run nvidia-smi.\n") + errText);
+                return;
+            }
+
+            this._smiFailing = false;
+            let output = stdout ? this._decoder.decode(stdout.toArray()) : "";
+            this._last_output = output;
+            this._parse_and_display(output);
+        } catch (e) {
+            // Cancelled on removal: the applet UI is gone, so the result is discarded on purpose
+            if (e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) return;
+            this._smiProc = null;
+            this._smiCancellable = null;
+            this._report_smi_error(_("Err"), `${e}`, `Nvidia Monitor: ${_("An unexpected error occurred while running nvidia-smi.\n")} ${e.message}`);
+        }
+    }
+
+    /**
+     * Reports a failed nvidia-smi query in the panel and the log, notifying only the first
+     * failure of a streak: the update loop retries every tick, and a persistent failure
+     * (e.g. driver not loaded) would otherwise raise one notification per tick.
+     */
+    _report_smi_error(label, logMsg, notifyMsg) {
+        this.set_applet_label(label);
+        global.logError(logMsg);
+        if (!this._smiFailing) this._show_err(notifyMsg);
+        this._smiFailing = true;
     }
 
     _drawPie(area, percent, label) {
@@ -760,6 +812,14 @@ class NvidiaMonitorApplet extends applet.Applet {
     on_applet_removed_from_panel() {
         if (this._updateLoopId) {
             GLib.Source.remove(this._updateLoopId);
+        }
+
+        // Drop any in-flight nvidia-smi query; its result must not reach the destroyed UI
+        if (this._smiProc) {
+            this._smiCancellable.cancel();
+            this._smiProc.force_exit();
+            this._smiProc = null;
+            this._smiCancellable = null;
         }
 
         if (this._monitorProc) {

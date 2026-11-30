@@ -5,6 +5,8 @@
 ### Fixed
 
 - Metrics reported by `nvidia-smi` as unavailable (`[N/A]`, `[Not Supported]`, e.g. fan speed on laptops) no longer break the monitor graph. They are shown as "N/A" in the panel and labels, pie charts fall back to text, and the graph leaves a gap instead of plotting 0.
+- `nvidia-smi` is now queried asynchronously, so a slow or hung `nvidia-smi` (e.g. right after resume) no longer freezes the Cinnamon desktop. Only one query runs at a time.
+- A failing `nvidia-smi` (non-zero exit) is now reported as an error, notified once per failure streak, instead of being silently parsed as empty data.
 
 ## [v1.0.1] - 2026-02-07
 
