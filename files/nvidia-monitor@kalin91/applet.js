@@ -10,6 +10,29 @@ function _(str) {
   return Gettext.dgettext(UUID, str);
 }
 
+// Metrics queried on every tick, in the order _parse_and_display() reads them
+const SMI_QUERY_FIELDS = ["temperature.gpu", "memory.used", "memory.total", "utilization.gpu", "fan.speed", "timestamp"];
+// How long a query may run before it is reported as hung (see _on_smi_timeout)
+const SMI_TIMEOUT_MS = 10000;
+
+/**
+ * Finds the first data line in the output of the per-tick nvidia-smi query.
+ *
+ * nvidia-smi prints one line per GPU and may also print other lines to stdout
+ * (e.g. "WARNING: infoROM is corrupted at gpu ..."), so a line only counts as data when it
+ * has exactly one field per queried metric (SMI_QUERY_FIELDS).
+ *
+ * @param {string} output - The raw nvidia-smi output.
+ * @returns {string[]|null} The trimmed fields of the first data line, or null when there is none.
+ */
+function findDataLine(output) {
+    for (let line of output.split("\n")) {
+        let fields = line.split(",").map((s) => s.trim());
+        if (fields.length === SMI_QUERY_FIELDS.length) return fields;
+    }
+    return null;
+}
+
 /**
  * Parses a numeric metric from the nvidia-smi CSV output.
  *
@@ -56,10 +79,15 @@ class NvidiaMonitorApplet extends applet.Applet {
         // In-flight nvidia-smi query (see _update); null when idle
         this._smiProc = null;
         this._smiCancellable = null;
+        // Timer that reports the in-flight query as hung (see _on_smi_timeout); null when idle
+        this._smiTimeoutId = null;
+        this._smiTimeoutMs = SMI_TIMEOUT_MS;
         // True while consecutive queries keep failing, so the error is notified only once
         this._smiFailing = false;
         // GPU detection run at startup (see _detect_gpus); null when idle
         this._gpuDetectCancellable = null;
+        // UUIDs found by _detect_gpus(); null until detection succeeds
+        this._detectedGpuUuids = null;
         this.on_orientation_changed(orientation);
         // Inicializar historial
         this._history = [];
@@ -136,13 +164,7 @@ class NvidiaMonitorApplet extends applet.Applet {
                 let confirm = new modalDialog.ConfirmDialog(_("Are you sure you want to reset all settings of '%s' to default?")
                 .format(this._uuid),    () => {
                     try {
-                        for (let key in this.settings.settingsData) {
-                            this.settings.setValue(key, this.settings.getDefaultValue(key));
-                        }
-                        this.on_orientation_changed(this.orientation);
-                        if (this._monitorProc) {
-                            this._resetMonitor();
-                        }
+                        this._reset_all_settings();
                     } catch (e) {
                         global.logError(`${_("Error resetting settings")}: ${e.message}`);
                         this._show_err(`${_("Error resetting settings")}: ${e.message}`);
@@ -155,6 +177,26 @@ class NvidiaMonitorApplet extends applet.Applet {
         } catch (e) {
             global.logError(e);
             this._show_err(_("Error building menu: ") + e.message);
+        }
+    }
+
+    /**
+     * Restores every setting to its default.
+     *
+     * setValue() does not fire the bind callbacks, so their effects are applied here: the
+     * layout is rebuilt and, when the monitored GPU changes, _on_gpu_changed() discards the
+     * previous GPU's history and in-flight query instead of mixing them with the new GPU.
+     */
+    _reset_all_settings() {
+        let previousGpu = this.gpu_uuid;
+        for (let key in this.settings.settingsData) {
+            this.settings.setValue(key, this.settings.getDefaultValue(key));
+        }
+        this.on_orientation_changed(this.orientation);
+        if (this.gpu_uuid !== previousGpu) {
+            this._on_gpu_changed();
+        } else if (this._monitorProc) {
+            this._resetMonitor();
         }
     }
 
@@ -543,21 +585,24 @@ class NvidiaMonitorApplet extends applet.Applet {
      * desktop until nvidia-smi returns (it can hang, e.g. while the driver wakes up after resume).
      * Gio.Subprocess.communicate_async() hands the result back through the main loop instead.
      * A tick that fires while the previous query is still running is skipped, so a slow
-     * nvidia-smi never piles up processes.
+     * nvidia-smi never piles up processes; a query that never returns is handled by
+     * _on_smi_timeout().
      */
     _update() {
         if (this._smiProc) return;
 
         try {
-            let args = [this._nvidiaSmiPath, "--query-gpu=temperature.gpu,memory.used,memory.total,utilization.gpu,fan.speed,timestamp", "--format=csv,noheader,nounits"];
+            let args = [this._nvidiaSmiPath, `--query-gpu=${SMI_QUERY_FIELDS.join(",")}`, "--format=csv,noheader,nounits"];
+            let gpuId = this._selected_gpu_id();
             // Without --id nvidia-smi lists every GPU, and _parse_and_display() shows the first one
-            if (this.gpu_uuid) args.push(`--id=${this.gpu_uuid}`);
+            if (gpuId) args.push(`--id=${gpuId}`);
             let proc = Gio.Subprocess.new(args, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
             let cancellable = new Gio.Cancellable();
             this._smiProc = proc;
             this._smiCancellable = cancellable;
 
             proc.communicate_async(null, cancellable, (source, result) => this._on_smi_finished(source, result));
+            this._smiTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, this._smiTimeoutMs, () => this._on_smi_timeout());
         } catch (e) {
             this._report_smi_error(_("Err"), `${e}`, `Nvidia Monitor: ${_("An unexpected error occurred while running nvidia-smi.\n")} ${e.message}`);
         }
@@ -566,6 +611,9 @@ class NvidiaMonitorApplet extends applet.Applet {
     _on_smi_finished(proc, result) {
         try {
             let [, stdout, stderr] = proc.communicate_finish(result);
+            // Only reached for the current query: a cancelled one throws above, and by then a
+            // newer query (with its own timer) may already be running
+            this._clear_smi_timeout();
             this._smiProc = null;
             this._smiCancellable = null;
 
@@ -577,22 +625,56 @@ class NvidiaMonitorApplet extends applet.Applet {
                 return;
             }
 
-            this._smiFailing = false;
             let output = stdout ? this._decoder.decode(stdout.toArray()) : "";
+            // Without a data line there is nothing to show; report it instead of keeping stale values
+            if (!findDataLine(output)) {
+                this._report_smi_error(_("Error"),
+                    `Nvidia Monitor: ${_("Unexpected nvidia-smi output")}: ${output}`,
+                    `${_("Unexpected nvidia-smi output")}:\n${output}`);
+                return;
+            }
+
+            this._smiFailing = false;
             this._last_output = output;
             this._parse_and_display(output);
         } catch (e) {
-            // Cancelled on removal: the applet UI is gone, so the result is discarded on purpose
+            // Cancelled on removal or GPU switch: the result is discarded on purpose
             if (e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) return;
+            this._clear_smi_timeout();
             this._smiProc = null;
             this._smiCancellable = null;
             this._report_smi_error(_("Err"), `${e}`, `Nvidia Monitor: ${_("An unexpected error occurred while running nvidia-smi.\n")} ${e.message}`);
         }
     }
 
+    /**
+     * Reports a query still running after _smiTimeoutMs and kills it.
+     *
+     * Without this, a hung nvidia-smi (e.g. blocked in the driver after resume) would keep
+     * _smiProc set forever: every tick would be skipped and the panel would keep showing the
+     * last values as if they were live. The query stays in flight until the process really
+     * exits, so even a process the kill cannot stop never lets new ones pile up;
+     * _on_smi_finished() then handles that exit as a failure.
+     */
+    _on_smi_timeout() {
+        this._smiTimeoutId = null;
+        let msg = `${_("nvidia-smi did not respond in time")} (${this._smiTimeoutMs / 1000} s)`;
+        this._report_smi_error(_("Error"), `Nvidia Monitor: ${msg}`, msg);
+        this._smiProc.force_exit();
+        return GLib.SOURCE_REMOVE;
+    }
+
+    _clear_smi_timeout() {
+        if (this._smiTimeoutId) {
+            GLib.Source.remove(this._smiTimeoutId);
+            this._smiTimeoutId = null;
+        }
+    }
+
     /** Drops the in-flight nvidia-smi query, if any, so its result is never displayed. */
     _cancel_smi_query() {
         if (!this._smiProc) return;
+        this._clear_smi_timeout();
         this._smiCancellable.cancel();
         this._smiProc.force_exit();
         this._smiProc = null;
@@ -634,16 +716,28 @@ class NvidiaMonitorApplet extends applet.Applet {
     }
 
     _on_gpus_detected(gpus) {
+        this._detectedGpuUuids = gpus.map((gpu) => gpu.uuid);
         let options = { [_("First available GPU")]: "" };
         for (let gpu of gpus) options[`${gpu.index}: ${gpu.name}`] = gpu.uuid;
-        this.settings.setOptions("gpu-uuid", options);
 
-        // A saved GPU that is no longer installed would make every query fail
-        if (this.gpu_uuid && !gpus.some((gpu) => gpu.uuid === this.gpu_uuid)) {
+        // A saved GPU missing right now (e.g. an unplugged eGPU) keeps its entry and the saved
+        // choice is left untouched; _selected_gpu_id() monitors the first GPU meanwhile
+        if (this.gpu_uuid && !this._detectedGpuUuids.includes(this.gpu_uuid)) {
+            options[`${_("Not detected")}: ${this.gpu_uuid}`] = this.gpu_uuid;
             global.logError(`Nvidia Monitor: ${_("Selected GPU not found, using the first available GPU")}: ${this.gpu_uuid}`);
-            this.settings.setValue("gpu-uuid", "");
             this._on_gpu_changed();
         }
+        this.settings.setOptions("gpu-uuid", options);
+    }
+
+    /**
+     * Returns the --id for the per-tick query: the selected GPU, or "" (the first GPU) while
+     * the selected one is not detected. Until detection finishes the saved choice is trusted.
+     */
+    _selected_gpu_id() {
+        if (!this.gpu_uuid) return "";
+        if (this._detectedGpuUuids === null || this._detectedGpuUuids.includes(this.gpu_uuid)) return this.gpu_uuid;
+        return "";
     }
 
     /**
@@ -745,9 +839,10 @@ class NvidiaMonitorApplet extends applet.Applet {
     }
 
     _parse_and_display(output) {
-        // nvidia-smi prints one line per GPU; only the first is shown (see the "gpu-uuid" setting)
-        let parts = output.trim().split("\n")[0].split(',').map(function (s) { return s.trim(); });
-        if (parts.length < 6) return;
+        // nvidia-smi prints one line per GPU and may print warnings: only the first data line is
+        // shown (see the "gpu-uuid" setting)
+        let parts = findDataLine(output);
+        if (!parts) return;
 
         // Each metric is null when nvidia-smi reports it as unavailable (e.g. "[N/A]")
         let temp = parseMetric(parts[0]);

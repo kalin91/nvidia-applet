@@ -93,7 +93,9 @@ proc.communicate_async(null, cancellable, (source, result) => this._on_smi_finis
 
 **Rules:**
 *   **One query at a time:** if the previous query is still running when the next tick fires, `_update()` skips the tick, so a hung `nvidia-smi` never piles up processes.
+*   **Time out hung queries:** each query arms a timer (`SMI_TIMEOUT_MS`). When it fires, `_on_smi_timeout()` reports the error and kills the process, but the query stays in flight until the process really exits. Otherwise a hung query would leave the panel showing stale values as if they were live, and a process the kill cannot stop (blocked in the driver) would let new ones pile up.
 *   **Check the exit status:** a non-zero exit (e.g. "couldn't communicate with the NVIDIA driver") is reported as an error, never parsed as data. `_report_smi_error()` notifies only the first failure of a streak, since the loop retries every tick.
+*   **Find the data line:** `nvidia-smi` may print other lines to stdout (e.g. `WARNING: infoROM is corrupted ...`). `findDataLine()` takes the first line with exactly one field per metric in `SMI_QUERY_FIELDS` (the same list that builds the query); output without one is reported as an error instead of keeping stale values.
 *   **Cancel on removal:** `on_applet_removed_from_panel()` cancels the in-flight query and kills the process, so a late result never reaches the destroyed UI.
 *   **Binary path:** `this._nvidiaSmiPath` is resolved once with `GLib.find_program_in_path()` in the constructor, the same lookup that checks `nvidia-smi` is installed.
 
@@ -290,8 +292,8 @@ this.settings.setOptions("gpu-uuid", options);
 The index is just the position in the `nvidia-smi` listing, so it shifts when a GPU is added, removed or reordered (e.g. an eGPU). The UUID identifies the card itself, so the saved choice keeps pointing at the same GPU.
 
 **Rules:**
-*   **Querying:** `_update()` adds `--id=<uuid>` when a GPU is selected. Without it `nvidia-smi` prints one line per GPU, so `_parse_and_display()` only ever reads the first line.
+*   **Querying:** `_update()` adds the `--id` returned by `_selected_gpu_id()`. Without it `nvidia-smi` prints one line per GPU, so `_parse_and_display()` only reads the first data line (see 1.4).
 *   **Switching:** `_on_gpu_changed()` cancels the in-flight query and clears the history, because a sample from the previous GPU must never mix into the new GPU's graph.
-*   **Stale choice:** if the saved UUID is no longer installed, `_on_gpus_detected()` falls back to "" (every query would fail otherwise).
-*   **`setValue()` does not fire `bind` callbacks:** callbacks only run for changes made from the settings window, so code that calls `setValue()` must apply the change itself (as `_on_gpus_detected()` does with `_on_gpu_changed()`).
+*   **Missing GPU:** if the saved UUID is not detected (e.g. an unplugged eGPU), the saved choice is **kept**: `_on_gpus_detected()` lists it as "Not detected: <uuid>" and `_selected_gpu_id()` queries the first GPU until it is detected again. Overwriting it would lose the user's choice for good.
+*   **`setValue()` does not fire `bind` callbacks:** callbacks only run for changes made from the settings window, so code that calls `setValue()` must apply the change itself (as `_reset_all_settings()` does with `_on_gpu_changed()`).
 *   **Schema upgrades:** when the schema changes, Cinnamon validates saved combobox values against the schema's *static* options, so an applet update resets the selection to "First available GPU".

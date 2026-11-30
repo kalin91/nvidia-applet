@@ -54,7 +54,7 @@ These options control how the panel applet looks and updates:
 
 | Setting | What it does |
 | --- | --- |
-| Graphics Card | Which NVIDIA GPU to monitor when more than one is installed. Lists the GPUs detected when the applet starts; the default, “First available GPU”, follows the first GPU reported by `nvidia-smi`. Switching GPUs clears the graph history. |
+| Graphics Card | Which NVIDIA GPU to monitor when more than one is installed. Lists the GPUs detected when the applet starts; the default, “First available GPU”, follows the first GPU reported by `nvidia-smi`. If the chosen card is not detected (e.g. an unplugged eGPU), it is listed as “Not detected” and the first GPU is shown until it comes back. Switching GPUs clears the graph history. |
 | Refresh Interval | How often GPU stats are updated. Shorter intervals feel more live but use a little more CPU. |
 | NVIDIA‑SMI Output Encoding | Selects the character encoding used for reading `nvidia-smi` output. Useful for non‑UTF‑8 locales. |
 | Applet Border Color | Draws a border around the applet (set alpha to 0 to hide it). |

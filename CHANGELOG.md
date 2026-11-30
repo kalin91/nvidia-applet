@@ -9,7 +9,10 @@
 ### Fixed
 
 - On systems with more than one NVIDIA GPU, the output of every GPU was merged into a single corrupted sample. Only the selected (or first) GPU is now read.
-
+- A hung `nvidia-smi` no longer leaves the panel showing stale values: queries time out after 10 s and are reported as an error.
+- Warning lines printed by `nvidia-smi` before the data (e.g. a corrupted infoROM) no longer hide every sample; output without data is reported as an error.
+- A selected GPU that is temporarily missing (e.g. an unplugged eGPU) no longer resets the "Graphics Card" setting; the first GPU is shown until it is detected again.
+- "Reset All Settings" no longer mixes the previous GPU's history into the graph of the first GPU.
 - Metrics reported by `nvidia-smi` as unavailable (`[N/A]`, `[Not Supported]`, e.g. fan speed on laptops) no longer break the monitor graph. They are shown as "N/A" in the panel and labels, pie charts fall back to text, and the graph leaves a gap instead of plotting 0.
 - `nvidia-smi` is now queried asynchronously, so a slow or hung `nvidia-smi` (e.g. right after resume) no longer freezes the Cinnamon desktop. Only one query runs at a time.
 - A failing `nvidia-smi` (non-zero exit) is now reported as an error, notified once per failure streak, instead of being silently parsed as empty data.
