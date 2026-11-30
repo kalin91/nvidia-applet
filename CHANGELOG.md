@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Metrics reported by `nvidia-smi` as unavailable (`[N/A]`, `[Not Supported]`, e.g. fan speed on laptops) no longer break the monitor graph. They are shown as "N/A" in the panel and labels, pie charts fall back to text, and the graph leaves a gap instead of plotting 0.
+
 ## [v1.0.1] - 2026-02-07
 
 ### Added

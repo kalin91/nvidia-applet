@@ -25,6 +25,8 @@ In the panel, each metric can be displayed as text or as a pie chart. Temperatur
 
 Horizontal panels show full inline text like “Used / Total MiB” for memory. Vertical panels switch to compact vertical labels and percentages so everything stays readable.
 
+If your GPU does not report a metric (for example, fan speed on most laptops), it is shown as “N/A” in the panel, and it leaves a gap in the monitor graph instead of being drawn as 0. Metrics set to pie chart mode switch to text while they are unavailable.
+
 |Horizontal|  |  |
 |-|--|--|
 || <img src="https://raw.githubusercontent.com/kalin91/assets/master/nvidia_monitor/readme/text.png" alt="Text mode" height="60"> | <img src="https://raw.githubusercontent.com/kalin91/assets/master/nvidia_monitor/readme/alternate-remove.png" alt="Mixed text and graph" height="60"> |

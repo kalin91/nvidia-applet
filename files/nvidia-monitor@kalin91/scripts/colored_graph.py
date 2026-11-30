@@ -35,7 +35,7 @@ class Dimensions:
         """
 
         x: float
-        data_series: dict[str, float]
+        data_series: dict[str, Optional[float]]  # None when the metric is unavailable (e.g. "[N/A]" fan speed)
         raw: dict[str, Any]
         step_x: float
         ts: str
@@ -220,7 +220,7 @@ class DataSeries(ColoredGraph):
         return self.__format
 
     def __init__(
-        self, name: str, color: str, builder: Gtk.Builder, format: Callable[[float, int], str], check_str: str
+        self, name: str, color: str, builder: Gtk.Builder, format: Callable[[Optional[float], int], str], check_str: str
     ) -> None:
         """
         Initializes the DataSeries with a name, color, GTK builder for UI elements, a formatting function for labels,
@@ -229,8 +229,8 @@ class DataSeries(ColoredGraph):
             name (str): The name of the data series.
             color (str): The color of the data series in string format (e.g., hex or rgb).
             builder (Gtk.Builder): The GTK builder used to retrieve UI elements for the data series.
-            format (Callable[[float, int], str]): A function that formats the label text based on the data value
-            and an optional precision parameter.
+            format (Callable[[Optional[float], int], str]): A function that formats the label text based on the data
+            value and an optional precision parameter. It receives None when the metric is unavailable.
             check_str (str): The label text for the visibility toggle check button.
         """
         super().__init__(name, color)
@@ -307,7 +307,7 @@ class DataSeries(ColoredGraph):
         """
         Draws the data series on the graph using the provided Cairo context and dimensions. It iterates through the
         coordinates in the dimensions and draws lines connecting the points for this data series, using the series
-        color for the stroke.
+        color for the stroke. Unavailable points (None) break the line, leaving a gap instead of a drop to zero.
 
         Args:
             self (Self): The instance of the DataSeries being drawn,
@@ -317,13 +317,17 @@ class DataSeries(ColoredGraph):
         """
         cr.set_source_rgba(*self.color)
         cr.set_line_width(2)
-        first = True
+        pen_down = False
         for pt in d.coords:
-            if first:
-                cr.move_to(pt["x"], pt["data_series"][self.name])
-                first = False
+            y = pt["data_series"][self.name]
+            if y is None:
+                pen_down = False
+                continue
+            if pen_down:
+                cr.line_to(pt["x"], y)
             else:
-                cr.line_to(pt["x"], pt["data_series"][self.name])
+                cr.move_to(pt["x"], y)
+                pen_down = True
         cr.stroke()
 
 
@@ -721,7 +725,9 @@ class DataCanvas(ColoredGraph):
 
             for axis in y_axis:
                 for series in axis.series:
-                    body["data_series"][series.name] = get_y(data.get(series.name, 0), axis.range[1])
+                    value = data.get(series.name, 0)
+                    # None marks a metric nvidia-smi reported as unavailable; it must not be plotted as 0
+                    body["data_series"][series.name] = None if value is None else get_y(value, axis.range[1])
 
             coords.append(body)
 

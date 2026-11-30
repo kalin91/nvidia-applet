@@ -10,6 +10,20 @@ function _(str) {
   return Gettext.dgettext(UUID, str);
 }
 
+/**
+ * Parses a numeric metric from the nvidia-smi CSV output.
+ *
+ * nvidia-smi reports metrics the GPU does not expose (e.g. fan speed on most laptops)
+ * as bracketed placeholders such as "[N/A]" or "[Not Supported]" instead of a number.
+ *
+ * @param {string} raw - The raw CSV field.
+ * @returns {number|null} The parsed value, or null when the metric is unavailable.
+ */
+function parseMetric(raw) {
+    const value = parseFloat(raw);
+    return Number.isFinite(value) ? value : null;
+}
+
 class NvidiaMonitorApplet extends applet.Applet {
 
     constructor(metadata, orientation, panel_height, instance_id) {
@@ -594,18 +608,19 @@ class NvidiaMonitorApplet extends applet.Applet {
         let parts = output.trim().split(',').map(function (s) { return s.trim(); });
         if (parts.length < 6) return;
 
-        let temp = parts[0];
-        let memUsed = parseFloat(parts[1]);
-        let memTotal = parseFloat(parts[2]);
-        let gpuUtil = parseFloat(parts[3]);
-        let fanSpeed = parseFloat(parts[4]);
+        // Each metric is null when nvidia-smi reports it as unavailable (e.g. "[N/A]")
+        let temp = parseMetric(parts[0]);
+        let memUsed = parseMetric(parts[1]);
+        let memTotal = parseMetric(parts[2]);
+        let gpuUtil = parseMetric(parts[3]);
+        let fanSpeed = parseMetric(parts[4]);
         let timestamp = parts[5].replace(/ /g, "_");
 
-        // Calculate percentages
-        this._memUsedPercent = memTotal > 0 ? memUsed / memTotal : 0;
-        this._gpuUtilPercent = gpuUtil / 100.0;
-        this._fanSpeedPercent = fanSpeed / 100.0;
-        this._tempValue = parseFloat(temp);
+        // Calculate percentages (null propagates so unavailable metrics are never shown as 0%)
+        this._memUsedPercent = (memUsed !== null && memTotal > 0) ? memUsed / memTotal : null;
+        this._gpuUtilPercent = gpuUtil !== null ? gpuUtil / 100.0 : null;
+        this._fanSpeedPercent = fanSpeed !== null ? fanSpeed / 100.0 : null;
+        this._tempValue = temp;
 
         let visTemp = false;
 
@@ -630,35 +645,31 @@ class NvidiaMonitorApplet extends applet.Applet {
             if (!this._logErr) { global.logError("Nvidia Monitor: Log error: " + e.message); this._logErr = true; }
         }
 
+        // Unavailable metrics are sent as null so the monitor can leave a gap instead of plotting 0
+        const point = {
+            ts: timestamp,
+            gpu: gpuUtil,
+            mem: this._memUsedPercent !== null ? this._memUsedPercent * 100 : null,
+            temp: this._tempValue,
+            fan: fanSpeed
+        };
+
         // Store in history
         if (this._history.length >= this._max_history_points) {
             this._history.splice(0, 1800); // Remove oldest 30 minutes
         }
-        this._history.push({
-            ts: timestamp,
-            gpu: gpuUtil,
-            mem: this._memUsedPercent * 100,
-            temp: this._tempValue,
-            fan: fanSpeed
-        });
+        this._history.push(point);
 
         // Send to external monitor if running
-        this._sendToMonitor({
-            ts: timestamp,
-            gpu: gpuUtil,
-            mem: this._memUsedPercent * 100,
-            temp: this._tempValue,
-            fan: fanSpeed
-        });
+        this._sendToMonitor(point);
 
         // Temp logic
         if (this.show_temp) {
-            let displayTemp = temp;
-            if (this.temp_unit === "F") {
-                displayTemp = (parseFloat(temp) * 9 / 5 + 32).toFixed(1);
-            }
             let unit = "°" + this.temp_unit;
-            this._label.set_text(this._turn_over ? `↓${unit}\n${displayTemp}`: `${displayTemp}${unit}`);
+            let displayTemp = this._formatMetric(temp, (t) => (this.temp_unit === "F" ? (t * 9 / 5 + 32).toFixed(1) : `${t}`));
+            // The unit is not appended to "N/A" in the horizontal layout
+            let horizontalTemp = temp !== null ? `${displayTemp}${unit}` : displayTemp;
+            this._label.set_text(this._turn_over ? `↓${unit}\n${displayTemp}` : horizontalTemp);
             this._label.show();
             visTemp = true;
         } else {
@@ -670,23 +681,30 @@ class NvidiaMonitorApplet extends applet.Applet {
             this.memory_display_mode,
             this._memLabel,
             this._memPieChartArea,
-            this._turn_over ? `${_("MEM")}:${Math.floor(this._memUsedPercent * 100)}%` : Math.round(memUsed) + "MiB / " + Math.round(memTotal) + "MiB"
+            this._turn_over
+                ? `${_("MEM")}:${this._formatMetric(this._memUsedPercent, (p) => `${Math.floor(p * 100)}%`)}`
+                : `${this._formatMetric(memUsed, (m) => `${Math.round(m)}MiB`)} / ${this._formatMetric(memTotal, (m) => `${Math.round(m)}MiB`)}`,
+            this._memUsedPercent !== null
         );
 
+        const gpuText = this._formatMetric(gpuUtil, (g) => `${g}%`);
         const visGpu = this._updateSection(
             this.show_gpu_util,
             this.gpu_display_mode,
             this._gpuLabel,
             this._gpuPieChartArea,
-            this._turn_over ? `${_("GPU")}:${gpuUtil}%` : `${_("GPU")}: ${gpuUtil}%`
+            this._turn_over ? `${_("GPU")}:${gpuText}` : `${_("GPU")}: ${gpuText}`,
+            this._gpuUtilPercent !== null
         );
 
+        const fanText = this._formatMetric(fanSpeed, (f) => `${f}%`);
         const visFan = this._updateSection(
             this.show_fan_speed,
             this.fan_display_mode,
             this._fanLabel,
             this._fanPieChartArea,
-            this._turn_over ? `${_("FAN")}:${fanSpeed}%` : `${_("Fan")}: ${fanSpeed}%`
+            this._turn_over ? `${_("FAN")}:${fanText}` : `${_("Fan")}: ${fanText}`,
+            this._fanSpeedPercent !== null
         );
 
         // Separators
@@ -708,9 +726,21 @@ class NvidiaMonitorApplet extends applet.Applet {
         }
     }
 
-    _updateSection(show, mode, label, pieArea, textVal) {
+    /**
+     * Formats a metric for the panel, falling back to "N/A" when nvidia-smi reports it as unavailable.
+     *
+     * @param {number|null} value - The parsed metric (see parseMetric).
+     * @param {function(number): string} formatter - Formats an available value.
+     * @returns {string} The formatted value, or a translated "N/A".
+     */
+    _formatMetric(value, formatter) {
+        return value === null ? _("N/A") : formatter(value);
+    }
+
+    _updateSection(show, mode, label, pieArea, textVal, available = true) {
         if (show) {
-            if (mode === 'pie') {
+            // A pie cannot represent a missing value, so unavailable metrics fall back to text
+            if (mode === 'pie' && available) {
                 label.hide();
                 pieArea.show();
                 pieArea.queue_repaint();

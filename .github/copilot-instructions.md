@@ -49,7 +49,7 @@ When working with GIO streams (`this._monitorStdin`), data must be passed as `GL
 **Method:** `_sendToMonitor(data)`
 
 ```javascript
-// data is an object: { ts, gpu, mem, temp, fan }
+// data is an object: { ts, gpu, mem, temp, fan } — any metric may be null (see 1.3)
 /* We use JSON because it is native to both JS and Python, making parsing trivial. */
 let jsonStr = JSON.stringify(data) + "\n";
 let bytes = GLib.Bytes.new(jsonStr);
@@ -60,6 +60,21 @@ let bytes = GLib.Bytes.new(jsonStr);
 this._monitorStdin.write_bytes(bytes, null);
 this._monitorStdin.flush(null);
 ```
+
+### 1.3 Unavailable Metrics (`null`)
+Not every GPU exposes every metric. Most laptops have no fan controlled by the NVIDIA driver, so `nvidia-smi` prints a bracketed placeholder instead of a number:
+
+```
+42, 6, 4096, 0, [N/A], 2026/11/30 13:36:57.558
+```
+
+**Why null and not 0?**
+`0` is a valid reading (an idle GPU reports `0` utilization), so using it as a fallback would turn "unknown" into "valid data". Instead, `parseMetric()` returns `null` for any non-numeric field, and that `null` travels through the whole pipeline untouched.
+
+**Rules:**
+*   **Parsing (`applet.js`):** Always parse CSV fields with `parseMetric()`, never with a bare `parseFloat()` (`parseFloat("[N/A]")` is `NaN`, and `JSON.stringify(NaN)` silently becomes `null` anyway).
+*   **Panel (`applet.js`):** Format values with `_formatMetric()`, which shows a translated "N/A". A pie chart cannot represent a missing value, so `_updateSection()` falls back to text for unavailable metrics.
+*   **Monitor (`monitor.py` / `colored_graph.py`):** Label formatters receive `None` and must render "N/A". In the graph, `None` coordinates break the line, leaving a gap instead of a drop to the 0% line.
 
 ## 2. Panel UI Custom drawing (Cairo/St)
 

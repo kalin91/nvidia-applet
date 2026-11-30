@@ -11,7 +11,7 @@ import os
 import json
 import signal
 import argparse
-from typing import cast
+from typing import cast, Callable, Optional
 from gi import require_version
 from cairo import Context as CairoContext
 from colored_graph import DataCanvas, DataSeries, DataCairoGrid, DataCairoAxis, Dimensions, axis_direction
@@ -111,16 +111,22 @@ class MonitorNav:
                 )
             )
 
-            def temp_format(v: float, x: int) -> str:
+            def temp_format(v: Optional[float], x: int) -> str:
+                if v is None:
+                    return "TMP: N/A"
                 if self.args.temp_unit == "F":
                     return f"TMP: {(v * 9 / 5) + 32:.{x}f}°F"
                 else:
                     return f"TMP: {v:.{x}f}°C"
 
+            def pct_format(prefix: str) -> Callable[[Optional[float], int], str]:
+                """Builds a percentage formatter that shows "N/A" for metrics nvidia-smi reports as unavailable."""
+                return lambda v, x: f"{prefix}: N/A" if v is None else f"{prefix}: {v:.{x}f}%"
+
             series: list[DataSeries] = [
-                DataSeries("gpu", self.args.color_gpu, builder, lambda v, x: f"GPU: {v:.{x}f}%", "GPU"),
-                DataSeries("mem", self.args.color_mem, builder, lambda v, x: f"RAM: {v:.{x}f}%", "RAM"),
-                DataSeries("fan", self.args.color_fan, builder, lambda v, x: f"Fan: {v:.{x}f}%", "Fan"),
+                DataSeries("gpu", self.args.color_gpu, builder, pct_format("GPU"), "GPU"),
+                DataSeries("mem", self.args.color_mem, builder, pct_format("RAM"), "RAM"),
+                DataSeries("fan", self.args.color_fan, builder, pct_format("Fan"), "Fan"),
                 DataSeries("temp", self.args.color_temp, builder, temp_format, "Temp"),
             ]
             graph = cast(Gtk.DrawingArea, builder.get_object("graph_area"))
