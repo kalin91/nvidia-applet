@@ -7,3 +7,5 @@ icons/
 .pytest_cache/
 .coverage
 htmlcov/
+# Packaged VS Code extension (npm run vscode-ext:install)
+*.vsix

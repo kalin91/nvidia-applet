@@ -1,0 +1,40 @@
+{
+  "name": "cjs-tests",
+  "displayName": "cjs Tests (nvidia-applet)",
+  "description": "Shows the applet's cjs test suite (tests/js) in the VS Code Test Explorer.",
+  "version": "0.1.0",
+  "publisher": "kalin91",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kalin91/nvidia-applet.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Testing"
+  ],
+  "activationEvents": [
+    "workspaceContains:tests/js/run.js"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "cjs Tests",
+      "properties": {
+        "cjsTests.command": {
+          "type": "string",
+          "default": "cjs",
+          "description": "Interpreter that runs the test runner (cjs, or gjs on non-Cinnamon systems)."
+        },
+        "cjsTests.runner": {
+          "type": "string",
+          "default": "tests/js/run.js",
+          "description": "Path of the test runner, relative to the workspace folder."
+        }
+      }
+    }
+  }
+}

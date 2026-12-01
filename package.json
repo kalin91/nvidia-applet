@@ -5,7 +5,9 @@
   "main": "applet.js",
   "scripts": {
     "test": "cjs -m tests/js/run.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:vscode-ext": "node --test \"tools/vscode-cjs-tests/test/*.test.js\"",
+    "vscode-ext:install": "cd tools/vscode-cjs-tests && npx --yes @vscode/vsce@3 package --skip-license --out cjs-tests.vsix && code --install-extension cjs-tests.vsix --force ${VSCODE_PROFILE:+--profile \"$VSCODE_PROFILE\"}"
   },
   "repository": {
     "type": "git",

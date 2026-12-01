@@ -1,0 +1,4 @@
+{
+  "//": "tests/js is ES modules (run by cjs); this lets Node import lib/cli.js without a warning",
+  "type": "module"
+}

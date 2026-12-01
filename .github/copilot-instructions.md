@@ -311,6 +311,8 @@ tests/
 └── python/    # monitor.py and colored_graph.py, run with pytest
     ├── conftest.py     # sys.path, shared fixtures (real glade builder, MonitorNav factory)
     └── doubles.py      # recording Cairo context, fake widgets/screen, builders
+tools/
+└── vscode-cjs-tests/  # local VS Code extension: shows tests/js in the Test Explorer
 ```
 
 **Running them**
@@ -318,7 +320,8 @@ tests/
 ```bash
 npm install                           # once: ESLint
 npm test                              # = cjs -m tests/js/run.js; append a name filter to run a subset
-npm run lint                          # ESLint on applet.js and tests/js
+npm run lint                          # ESLint on applet.js, tests/js and the extension
+npm run test:vscode-ext               # the VS Code extension's own tests (Node's test runner)
 
 # Once: a venv that sees the system PyGObject/pycairo (pip cannot build them without the cairo headers)
 uv venv --system-site-packages --python /usr/bin/python3 .venv
@@ -328,9 +331,12 @@ VIRTUAL_ENV=.venv uv pip install pytest pytest-cov
 
 **Why not `poetry install`?** `poetry.lock` pins PyGObject and pycairo versions newer than the ones the distribution ships, and pip can only build those from source with the cairo/GObject headers installed. The venv above reuses the system packages instead, exactly like CI. Poetry (2.x) is still what regenerates `poetry.lock`.
 
-CI (`.github/workflows/tests.yml`) runs ESLint, both suites, ruff and mypy. The Python suite runs under `xvfb-run`, because `colored_graph` creates a `Gtk.Box` at import time.
+CI (`.github/workflows/tests.yml`) runs ESLint, both suites, the extension's tests, ruff and mypy. The Python suite runs under `xvfb-run`, because `colored_graph` creates a `Gtk.Box` at import time.
 
-**In VS Code**, the Python tests appear in the Test Explorer (pytest, interpreter `.venv/bin/python`). The JS runner is custom, so no Test Explorer adapter can discover it: run it with *Tasks: Run Test Task*.
+**In VS Code**, the Python tests appear in the Test Explorer through the Python extension (pytest, interpreter `.venv/bin/python`). The JS suite needs `cjs`, so no Node-based adapter can run it; the local extension in `tools/vscode-cjs-tests` fills that gap (`npm run vscode-ext:install`, then reload the window; extensions are per VS Code profile, so use `VSCODE_PROFILE=<name> npm run vscode-ext:install` when the workspace opens in a non-default profile). It talks to `run.js` through a small protocol:
+*   `--list --json` for discovery, and `--json [--id "<file> › <name>"]...` for runs. Every machine-readable line is `@@cjs-test ` + one JSON event (`list`, `info`, `start`, `pass`, `fail`, `skip`, `summary`, `crash`); any other line is test output.
+*   `lib/cli.js` defines the protocol on the runner side, and `tools/vscode-cjs-tests/lib/protocol.js` on the extension side; a test fails if their prefixes drift.
+*   Test ids must be unique per file: `run.js` refuses to run with duplicates, because `--id` and the Test Explorer could not tell them apart.
 
 **Why the JS suite loads the real applet.js instead of a copy of its logic**
 Cinnamon modules (`imports.ui`, `St`, `Clutter`) only exist inside the Cinnamon process. `tests/js/lib/loader.js` evaluates the real `applet.js` with **only those** stubbed, so GLib, Gio and the subprocess handling run for real against `fake-nvidia-smi.py`. Testing a re-implementation would prove nothing about the shipped file.

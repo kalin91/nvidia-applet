@@ -54,6 +54,9 @@ jobs:
       - name: Run JS tests
         run: npm test
 
+      - name: Run VS Code extension tests
+        run: npm run test:vscode-ext
+
       - name: Run Python tests
         run: xvfb-run -a .venv/bin/python -m pytest
 
